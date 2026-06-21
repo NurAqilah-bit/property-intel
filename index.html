@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thryffy Property Intel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --sky:#38bdf8; --sky-deep:#0ea5e9; --sky-dark:#0284c7;
+  --sky-xl:#f0f9ff; --sky-light:#e0f2fe;
+  --terracotta:#c2542c; --terracotta-dark:#a8431f; --terracotta-xl:#fdf1ea;
+  --navy:#1e293b; --slate:#78716c; --slate-lt:#a39a8f;
+  --slate-xl:#f1ede4; --border:#e8e2d6;
+  --white:#ffffff; --bg:#fdfbf7; --text:#1e293b; --muted:#78716c;
+  --display:'Fraunces',serif;
+}
+body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+/* TOP BAR — single-page tool, no sidebar needed */
+.topbar { background:var(--white); border-bottom:1px solid var(--border); padding:0 2.5rem; display:flex; align-items:center; justify-content:space-between; height:64px; position:sticky; top:0; z-index:100; }
+.nav-brand { display:flex; align-items:center; gap:10px; }
+.nav-logo { width:34px; height:34px; background:linear-gradient(135deg,var(--sky),var(--sky-deep)); border-radius:8px; display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:0.9rem; flex-shrink:0; }
+.nav-name { font-family:var(--display); font-size:1.05rem; font-weight:600; color:var(--navy); letter-spacing:-0.01em; line-height:1.15; }
+.nav-name span { display:block; color:var(--sky-deep); font-size:0.74rem; font-weight:500; font-family:'Inter',sans-serif; }
+.nav-right { display:flex; align-items:center; gap:10px; }
+.live-badge { display:inline-flex; align-items:center; gap:5px; background:var(--sky-xl); border:1px solid var(--sky-light); color:var(--sky-dark); font-size:0.65rem; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; padding:4px 10px; border-radius:20px; }
+.live-badge::before { content:''; width:5px; height:5px; background:var(--sky); border-radius:50%; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+.updated-tag { font-family:'DM Mono',monospace; font-size:0.65rem; color:var(--slate-lt); background:var(--slate-xl); padding:4px 10px; border-radius:20px; border:1px solid var(--border); }
+
+/* PAGE */
+.page { max-width:1280px; margin:0 auto; padding:2rem 2.5rem; }
+.page-header { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:2rem; gap:1rem; flex-wrap:wrap; }
+.page-title { font-family:var(--display); font-size:1.75rem; font-weight:600; color:var(--navy); letter-spacing:-0.02em; line-height:1; }
+.page-subtitle { font-size:0.8rem; color:var(--muted); margin-top:4px; }
+
+/* FILTERS */
+.filter-bar { background:var(--white); border:1px solid var(--border); border-radius:12px; padding:0.875rem 1.25rem; display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:1.75rem; }
+.filter-divider { width:1px; height:20px; background:var(--border); flex-shrink:0; }
+select, input[type="text"] { font-family:'Inter',sans-serif; font-size:0.78rem; font-weight:500; padding:7px 12px; border:1px solid var(--border); border-radius:8px; background:var(--slate-xl); color:var(--text); outline:none; cursor:pointer; transition:border-color 0.15s,box-shadow 0.15s,background 0.15s; }
+select:focus, input[type="text"]:focus { border-color:var(--sky); background:var(--white); box-shadow:0 0 0 3px #38bdf820; }
+input[type="text"] { min-width:210px; background:var(--white); }
+
+/* STATS */
+.stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:1.75rem; }
+.stat-card { background:var(--white); border:1px solid var(--border); border-radius:12px; padding:1.25rem 1.5rem; position:relative; overflow:hidden; transition:box-shadow 0.15s,transform 0.15s; }
+.stat-card:hover { box-shadow:0 4px 20px #0ea5e912; transform:translateY(-1px); }
+.stat-card.primary { background:linear-gradient(135deg,var(--sky-deep),var(--terracotta)); border-color:transparent; }
+.stat-card::after { content:''; position:absolute; right:-16px; top:-16px; width:80px; height:80px; border-radius:50%; background:var(--sky-xl); opacity:0.6; }
+.stat-card.primary::after { background:rgba(255,255,255,0.08); opacity:1; }
+.stat-label { font-size:0.65rem; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; color:var(--slate); margin-bottom:8px; }
+.stat-card.primary .stat-label { color:rgba(255,255,255,0.75); }
+.stat-value { font-family:var(--display); font-size:2.2rem; font-weight:600; letter-spacing:-0.02em; line-height:1; color:var(--navy); }
+.stat-card.primary .stat-value { color:white; }
+.stat-value-sm { font-size:1rem; margin-top:2px; }
+.stat-footer { font-size:0.7rem; color:var(--slate-lt); margin-top:6px; }
+.stat-card.primary .stat-footer { color:rgba(255,255,255,0.6); }
+
+/* CHARTS */
+.charts-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:1.75rem; }
+@media(max-width:750px){.charts-grid{grid-template-columns:1fr;}}
+.chart-card { background:var(--white); border:1px solid var(--border); border-radius:12px; padding:1.5rem; }
+.card-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:1.25rem; }
+.card-title { font-size:0.88rem; font-weight:600; color:var(--navy); letter-spacing:-0.01em; }
+.card-sub { font-size:0.72rem; color:var(--muted); margin-top:2px; }
+.card-tag { font-size:0.62rem; font-weight:600; padding:3px 10px; border-radius:20px; white-space:nowrap; letter-spacing:0.04em; text-transform:uppercase; background:var(--sky-xl); color:var(--sky-dark); border:1px solid var(--sky-light); }
+.chart-wrap { position:relative; width:100%; height:230px; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:14px; }
+.legend-item { display:flex; align-items:center; gap:6px; font-size:0.7rem; font-weight:500; color:var(--muted); }
+.legend-dot { width:8px; height:8px; border-radius:2px; flex-shrink:0; }
+
+/* CAT TILES */
+.section-header { display:flex; align-items:center; gap:12px; margin-bottom:1rem; }
+.section-title { font-size:0.88rem; font-weight:600; color:var(--navy); white-space:nowrap; }
+.section-line { flex:1; height:1px; background:var(--border); }
+.cat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin-bottom:1.75rem; }
+.cat-tile { background:var(--white); border:1px solid var(--border); border-radius:12px; padding:1.1rem 1.25rem; border-left:3px solid transparent; transition:box-shadow 0.15s,transform 0.15s; cursor:default; }
+.cat-tile:hover { box-shadow:0 4px 16px #0000080a; transform:translateY(-1px); }
+.cat-tile-name { font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; }
+.cat-tile-count { font-size:1.9rem; font-weight:700; letter-spacing:-0.04em; line-height:1; }
+.cat-tile-pct { font-size:0.68rem; color:var(--slate-lt); margin-top:4px; font-weight:500; }
+
+/* TABLE */
+.table-card { background:var(--white); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:1.75rem; }
+.table-card-header { display:flex; align-items:center; justify-content:space-between; padding:1.25rem 1.5rem; border-bottom:1px solid var(--border); }
+.table-card-title { font-size:0.88rem; font-weight:600; color:var(--navy); }
+.count-pill { font-family:'DM Mono',monospace; font-size:0.65rem; color:var(--sky-dark); background:var(--sky-xl); border:1px solid var(--sky-light); padding:3px 10px; border-radius:20px; }
+table { width:100%; border-collapse:collapse; font-size:0.82rem; }
+thead th { text-align:left; padding:9px 1.5rem; font-size:0.62rem; font-weight:600; text-transform:uppercase; letter-spacing:0.09em; color:var(--slate-lt); border-bottom:1px solid var(--border); background:var(--slate-xl); }
+tbody tr { border-bottom:1px solid #f8fafc; transition:background 0.1s; }
+tbody tr:last-child { border-bottom:none; }
+tbody tr:hover { background:var(--sky-xl); }
+tbody td { padding:11px 1.5rem; vertical-align:middle; }
+.co-name { font-weight:600; color:var(--navy); }
+.co-name-wrap { display:flex; align-items:center; gap:10px; }
+.co-avatar { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.7rem; font-weight:700; flex-shrink:0; color:white; }
+.view-hint { font-size:0.62rem; color:var(--slate-lt); font-weight:500; opacity:0; transition:opacity 0.15s; }
+tbody tr:hover .view-hint { opacity:1; }
+.sub-text { color:var(--muted); font-size:0.78rem; }
+.date-mono { font-family:'DM Mono',monospace; font-size:0.68rem; color:var(--slate-lt); }
+.badge { display:inline-block; font-size:0.62rem; font-weight:600; padding:3px 10px; border-radius:20px; white-space:nowrap; letter-spacing:0.03em; }
+.clickable-row { cursor:pointer; }
+
+/* LOADING / PAGINATION */
+.loading { display:flex; align-items:center; justify-content:center; padding:4rem; color:var(--muted); font-size:0.82rem; gap:10px; }
+.spinner { width:16px; height:16px; border:2px solid var(--border); border-top-color:var(--sky); border-radius:50%; animation:spin 0.7s linear infinite; }
+@keyframes spin { to{transform:rotate(360deg)} }
+.no-data { padding:3rem; text-align:center; color:var(--muted); font-size:0.82rem; }
+.pagination { display:flex; align-items:center; justify-content:space-between; padding:11px 1.5rem; border-top:1px solid var(--border); font-size:0.72rem; color:var(--muted); }
+.pag-btns { display:flex; gap:4px; }
+.pag-btn { padding:5px 11px; border:1px solid var(--border); border-radius:6px; background:var(--white); font-family:'Inter',sans-serif; font-size:0.72rem; font-weight:500; cursor:pointer; color:var(--text); transition:all 0.12s; }
+.pag-btn:hover { border-color:var(--sky); color:var(--sky-deep); }
+.pag-btn:disabled { opacity:0.35; cursor:default; }
+.pag-btn.active { background:var(--sky-deep); color:#fff; border-color:var(--sky-deep); }
+
+/* MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; z-index:999; padding:1.5rem; opacity:0; pointer-events:none; transition:opacity 0.2s; }
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal { background:var(--white); border-radius:20px; width:100%; max-width:480px; box-shadow:0 24px 60px rgba(0,0,0,0.18); overflow:hidden; transform:translateY(16px) scale(0.98); transition:transform 0.25s cubic-bezier(0.34,1.56,0.64,1); max-height:90vh; overflow-y:auto; }
+.modal-overlay.open .modal { transform:translateY(0) scale(1); }
+.modal-hero { padding:2rem 2rem 1.5rem; display:flex; flex-direction:column; align-items:center; text-align:center; position:relative; }
+.modal-hero-bg { position:absolute; inset:0; opacity:0.07; }
+.modal-close { position:absolute; top:1rem; right:1rem; width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,0.9); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:1rem; color:var(--slate); transition:background 0.15s; z-index:2; line-height:1; }
+.modal-close:hover { background:var(--slate-xl); }
+.modal-avatar { width:72px; height:72px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.6rem; font-weight:700; color:white; margin-bottom:1rem; position:relative; z-index:1; box-shadow:0 8px 24px rgba(0,0,0,0.15); }
+.modal-company { font-size:1.2rem; font-weight:700; color:var(--navy); letter-spacing:-0.02em; position:relative; z-index:1; }
+.modal-cat-badge { display:inline-block; font-size:0.65rem; font-weight:600; padding:4px 12px; border-radius:20px; margin-top:8px; letter-spacing:0.04em; text-transform:uppercase; position:relative; z-index:1; }
+.modal-body { padding:0 2rem 1.25rem; }
+.modal-divider { height:1px; background:var(--border); margin-bottom:1.25rem; }
+.modal-row { display:flex; align-items:flex-start; gap:12px; margin-bottom:1rem; }
+.modal-row:last-child { margin-bottom:0; }
+.modal-icon { width:34px; height:34px; border-radius:8px; background:var(--sky-xl); display:flex; align-items:center; justify-content:center; font-size:0.9rem; flex-shrink:0; border:1px solid var(--sky-light); }
+.modal-field-label { font-size:0.62rem; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; color:var(--slate-lt); margin-bottom:2px; }
+.modal-field-value { font-size:0.88rem; font-weight:500; color:var(--navy); }
+.modal-footer { padding:0.875rem 2rem; border-top:1px solid var(--border); background:var(--slate-xl); font-size:0.7rem; color:var(--slate-lt); text-align:center; font-family:'DM Mono',monospace; }
+
+@media(max-width:900px){
+  .page{ padding:1.5rem 1.25rem; }
+  .topbar{ padding:0 1.25rem; }
+  .stat-grid{ grid-template-columns:repeat(2,1fr); gap:10px; }
+  .charts-grid{ grid-template-columns:1fr; }
+  .cat-grid{ grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); }
+  thead th:nth-child(n+5),
+  tbody td:nth-child(n+5){ display:none; }
+}
+
+@media(max-width:600px){
+  .topbar{ padding:0 1rem; height:56px; }
+  .nav-name{ font-size:0.9rem; }
+  .nav-name span{ font-size:0.66rem; }
+  .updated-tag{ display:none; }
+
+  .page{ padding:1rem; }
+  .page-title{ font-size:1.25rem; }
+  .page-subtitle{ font-size:0.72rem; }
+  .page-header{ margin-bottom:1.25rem; }
+
+  .filter-bar{ flex-direction:column; align-items:stretch; gap:8px; padding:0.75rem; }
+  .filter-bar input[type="text"]{ min-width:unset; width:100%; }
+  .filter-bar select{ width:100%; }
+  .filter-divider{ display:none; }
+
+  .stat-grid{ grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:1.25rem; }
+  .stat-value{ font-size:1.75rem; }
+  .stat-card{ padding:1rem; }
+
+  .charts-grid{ gap:10px; margin-bottom:1.25rem; }
+  .chart-card{ padding:1rem; }
+  .chart-wrap{ height:180px; }
+
+  .cat-grid{ grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:1.25rem; }
+  .cat-tile{ padding:0.875rem 1rem; }
+  .cat-tile-count{ font-size:1.5rem; }
+
+  .table-card{ border-radius:10px; }
+  .table-card-header{ padding:1rem; }
+  .table-card-title{ font-size:0.82rem; }
+
+  #m-tableBody table{ table-layout:auto; }
+  #m-tableBody thead th:nth-child(2),
+  #m-tableBody thead th:nth-child(3),
+  #m-tableBody thead th:nth-child(4),
+  #m-tableBody thead th:nth-child(5),
+  #m-tableBody tbody td:nth-child(2),
+  #m-tableBody tbody td:nth-child(3),
+  #m-tableBody tbody td:nth-child(4),
+  #m-tableBody tbody td:nth-child(5){ display:none; }
+  #m-tableBody{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
+
+  tbody td{ padding:10px 1rem; font-size:0.78rem; }
+  thead th{ padding:8px 1rem; }
+  .co-avatar{ width:28px; height:28px; font-size:0.65rem; }
+
+  .pagination{ flex-direction:column; gap:8px; align-items:center; padding:10px 1rem; }
+  .pag-btn{ padding:5px 9px; font-size:0.68rem; }
+
+  .modal-overlay{ padding:0; align-items:flex-end; }
+  .modal{ border-radius:20px 20px 0 0; max-height:88vh; width:100%; }
+  .modal-hero{ padding:1.5rem 1.5rem 1.25rem; }
+  .modal-avatar{ width:56px; height:56px; font-size:1.3rem; }
+  .modal-company{ font-size:1rem; }
+  .modal-body{ padding:0 1.5rem 1rem; }
+  .modal-footer{ padding:0.75rem 1.5rem; }
+  .modal-icon{ width:30px; height:30px; font-size:0.8rem; }
+  .modal-field-value{ font-size:0.82rem; }
+
+  .section-header{ margin-bottom:0.75rem; }
+  .section-title{ font-size:0.82rem; }
+  .legend{ gap:5px 12px; margin-top:10px; }
+  .legend-item{ font-size:0.65rem; }
+}
+
+@media(max-width:380px){
+  .stat-grid{ grid-template-columns:1fr 1fr; }
+  .stat-value{ font-size:1.5rem; }
+  .cat-grid{ grid-template-columns:1fr 1fr; }
+  .page-title{ font-size:1.1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<nav class="topbar">
+  <div class="nav-brand">
+    <div class="nav-logo">T</div>
+    <span class="nav-name">Thryffy<span>Property Intel</span></span>
+  </div>
+  <div class="nav-right">
+    <span class="live-badge">Live</span>
+    <span class="updated-tag" id="lastUpdated">Loading...</span>
+  </div>
+</nav>
+
+<!-- SHOPPING MALLS PAGE -->
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Shopping Malls</div>
+      <div class="page-subtitle">Directory of mall spaces — rental, sale prices and footfall data</div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <span style="color:var(--slate-lt);font-size:0.9rem">⌕</span>
+    <input type="text" id="m-search" placeholder="Search building or anchor tenant..." oninput="applyMallFilters()">
+    <div class="filter-divider"></div>
+    <select id="m-district" onchange="applyMallFilters()"><option value="">All districts</option></select>
+    <select id="m-traffic" onchange="applyMallFilters()"><option value="">All traffic levels</option></select>
+    <select id="m-sort" onchange="applyMallFilters()">
+      <option value="">Sort: Default</option>
+      <option value="rent-asc">Sort: Rent ↑</option>
+      <option value="rent-desc">Sort: Rent ↓</option>
+      <option value="sale-asc">Sort: Sale price ↑</option>
+      <option value="sale-desc">Sort: Sale price ↓</option>
+      <option value="az">Sort: A → Z</option>
+    </select>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card primary">
+      <div class="stat-label">Total listings</div>
+      <div class="stat-value" id="m-statTotal">—</div>
+      <div class="stat-footer">mall spaces</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Districts</div>
+      <div class="stat-value" id="m-statDistricts">—</div>
+      <div class="stat-footer">areas covered</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Highest monthly rent</div>
+      <div class="stat-value stat-value-sm" id="m-statMaxRent">—</div>
+      <div class="stat-footer" id="m-statMaxRentBuilding"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Highest sale price</div>
+      <div class="stat-value stat-value-sm" id="m-statMaxSale">—</div>
+      <div class="stat-footer" id="m-statMaxSaleBuilding"></div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="card-header">
+        <div><div class="card-title">Listings by district</div><div class="card-sub">Number of spaces per district</div></div>
+        <span class="card-tag">Bar</span>
+      </div>
+      <div class="chart-wrap"><canvas id="m-districtChart"></canvas></div>
+      <div class="legend" id="m-districtLegend"></div>
+    </div>
+    <div class="chart-card">
+      <div class="card-header">
+        <div><div class="card-title">Top 10 by monthly rent</div><div class="card-sub">Most expensive spaces (BND/month)</div></div>
+        <span class="card-tag">Horizontal</span>
+      </div>
+      <div class="chart-wrap"><canvas id="m-rentChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-header">
+    <span class="section-title">District breakdown</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="cat-grid" id="m-districtGrid"></div>
+
+  <div class="table-card">
+    <div class="table-card-header">
+      <span class="table-card-title">All mall listings</span>
+      <span class="count-pill" id="m-tableCount"></span>
+    </div>
+    <div id="m-tableBody"><div class="loading"><div class="spinner"></div> Loading mall data...</div></div>
+    <div class="pagination" id="m-pagination" style="display:none;">
+      <span id="m-pagInfo"></span>
+      <div class="pag-btns" id="m-pagBtns"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MALL MODAL -->
+<div class="modal-overlay" id="mallModalOverlay" onclick="handleMallOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-hero" id="mallModalHero">
+      <div class="modal-hero-bg" id="mallModalHeroBg" style="background:var(--sky-deep)"></div>
+      <button class="modal-close" onclick="closeMallModal()">✕</button>
+      <div class="modal-avatar" id="mallModalAvatar" style="background:var(--sky-deep)"></div>
+      <div class="modal-company" id="mallModalName"></div>
+      <span class="modal-cat-badge" id="mallModalTrafficBadge" style="background:var(--sky-xl);color:var(--sky-dark)"></span>
+    </div>
+    <div class="modal-body">
+      <div class="modal-divider"></div>
+      <div class="modal-row">
+        <div class="modal-icon">📍</div>
+        <div><div class="modal-field-label">District</div><div class="modal-field-value" id="mm-district">—</div></div>
+      </div>
+      <div class="modal-row">
+        <div class="modal-icon">🏢</div>
+        <div><div class="modal-field-label">Floor Level</div><div class="modal-field-value" id="mm-floor">—</div></div>
+      </div>
+      <div class="modal-row">
+        <div class="modal-icon">⚓</div>
+        <div><div class="modal-field-label">Anchor Tenant</div><div class="modal-field-value" id="mm-anchor">—</div></div>
+      </div>
+      <div class="modal-row">
+        <div class="modal-icon">📞</div>
+        <div><div class="modal-field-label">Contact</div><div class="modal-field-value" id="mm-contact">—</div></div>
+      </div>
+      <div class="modal-row">
+        <div class="modal-icon">📍</div>
+        <div><div class="modal-field-label">Nearest Landmark</div><div class="modal-field-value" id="mm-landmark">—</div></div>
+      </div>
+      <div class="modal-row">
+        <div class="modal-icon">🅿️</div>
+        <div><div class="modal-field-label">Parking</div><div class="modal-field-value" id="mm-parking">—</div></div>
+      </div>
+      <div class="modal-row">
+        <div class="modal-icon">🌐</div>
+        <div><div class="modal-field-label">Socials</div><div class="modal-field-value" id="mm-website">—</div></div>
+      </div>
+    </div>
+    <div class="modal-body" style="padding-top:0">
+      <div class="modal-divider"></div>
+      <div class="modal-row">
+        <div class="modal-icon">💰</div>
+        <div><div class="modal-field-label">Monthly Rental</div><div class="modal-field-value" id="mm-rent">—</div></div>
+      </div>
+      <div class="modal-row">
+        <div class="modal-icon">🏷️</div>
+        <div><div class="modal-field-label">Sale Price</div><div class="modal-field-value" id="mm-sale">—</div></div>
+      </div>
+    </div>
+    <div class="modal-footer" id="mallModalFooter"></div>
+  </div>
+</div>
+
+<script>
+// ── SHEET CONFIG ─────────────────────────────────────────────────────────
+// Published Google Sheet for Property Intel (Shopping Malls).
+// To update: go to File → Share → Publish to web → CSV and replace below.
+const SHEET_BASE = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQXGEyGiix3xsYuRlGzp_0os5NLslaVejkvX7W3sGyCIyPA59WK9qkvU4zMyjQ5AuCD8h_Ptt0MydpU/pub?single=true&output=csv';
+const MALLS_GID = '0';
+
+async function fetchSheet(gid) {
+  const url = SHEET_BASE + '&gid=' + gid;
+  const proxies = [
+    'https://corsproxy.io/?' + encodeURIComponent(url),
+    'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
+    'https://cors-anywhere.herokuapp.com/' + url,
+  ];
+  let lastErr;
+  for (const proxy of proxies) {
+    try {
+      const res = await fetch(proxy);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      if (text.trim().length < 10) throw new Error('Empty response');
+      console.log('Loaded gid=' + gid + ' via ' + proxy.split('?')[0]);
+      return text;
+    } catch(e) { lastErr = e; }
+  }
+  throw new Error('All proxies failed for gid=' + gid + ': ' + lastErr.message);
+}
+
+const PALETTE     = ['#38bdf8','#c2542c','#0ea5e9','#2f6b5e','#7dd3fc','#a8431f','#0284c7','#94a3b8'];
+const PALETTE_TXT = ['#0284c7','#a8431f','#0369a1','#2f6b5e','#0284c7','#a8431f','#0369a1','#57534e'];
+const PAGE_SIZE = 15;
+let allMalls=[], filteredMalls=[], mPage=1;
+let mDistrictChart, mRentChart;
+
+/* CSV PARSER */
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  function parseLine(line) {
+    const cols=[]; let cur='', inQ=false;
+    for (let i=0; i<line.length; i++) {
+      const ch=line[i];
+      if (ch==='"') {
+        if (inQ && line[i+1]==='"') { cur+='"'; i++; }
+        else inQ=!inQ;
+      } else if (ch===',' && !inQ) { cols.push(cur.trim()); cur=''; }
+      else cur+=ch;
+    }
+    cols.push(cur.trim());
+    return cols.map(v=>v.replace(/^"|"$/g,'').trim());
+  }
+  const headers = parseLine(lines[0]);
+  return lines.slice(1).map(line=>{
+    const cols = parseLine(line);
+    const obj={};
+    headers.forEach((h,i)=>{ obj[h]=(cols[i]||''); });
+    return obj;
+  }).filter(r=>r[headers[0]]);
+}
+
+function populateMallFilters() {
+  const districts=[...new Set(allMalls.map(r=>r['District']).filter(Boolean))].sort();
+  const traffics=[...new Set(allMalls.map(r=>r['Traffic Indicator']).filter(Boolean))].sort();
+  const ds=document.getElementById('m-district');
+  districts.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;ds.appendChild(o);});
+  const ts=document.getElementById('m-traffic');
+  traffics.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;ts.appendChild(o);});
+}
+
+function parseMallNum(val) {
+  if(!val || String(val).trim()==='' || String(val).trim()==='—') return null;
+  let s = String(val).trim();
+  s = s.replace(/^["']+|["']+$/g, '').trim();
+  s = s.replace(/[^0-9.,\-]/gi, '');
+  s = s.replace(/,(?=\d{3}(?:[^\d]|$))/g, '');
+  s = s.replace(/,/g, '');
+  const dotParts = s.split('.');
+  if (dotParts.length > 2) s = dotParts[0] + '.' + dotParts[1];
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+
+function applyMallFilters() {
+  const q=document.getElementById('m-search').value.toLowerCase();
+  const dist=document.getElementById('m-district').value;
+  const traffic=document.getElementById('m-traffic').value;
+  const sort=document.getElementById('m-sort').value;
+
+  filteredMalls=allMalls.filter(r=>{
+    if(q&&!((r['Building Name']||'').toLowerCase().includes(q)||(r['District']||'').toLowerCase().includes(q)||(r['Anchor Tenant']||'').toLowerCase().includes(q))) return false;
+    if(dist&&r['District']!==dist) return false;
+    if(traffic&&r['Traffic Indicator']!==traffic) return false;
+    return true;
+  });
+
+  if(sort==='rent-asc')  filteredMalls.sort((a,b)=>(parseMallNum(a['Monthly Rental (BND)'])||0)-(parseMallNum(b['Monthly Rental (BND)'])||0));
+  else if(sort==='rent-desc') filteredMalls.sort((a,b)=>(parseMallNum(b['Monthly Rental (BND)'])||0)-(parseMallNum(a['Monthly Rental (BND)'])||0));
+  else if(sort==='sale-asc')  filteredMalls.sort((a,b)=>(parseMallNum(a['Sale Price (BND)'])||0)-(parseMallNum(b['Sale Price (BND)'])||0));
+  else if(sort==='sale-desc') filteredMalls.sort((a,b)=>(parseMallNum(b['Sale Price (BND)'])||0)-(parseMallNum(a['Sale Price (BND)'])||0));
+  else if(sort==='az') filteredMalls.sort((a,b)=>(a['Building Name']||'').localeCompare(b['Building Name']||''));
+
+  mPage=1;
+  renderMallStats(); renderMallCharts(); renderMallDistrictGrid(); renderMallTable();
+}
+
+function renderMallStats() {
+  const total=filteredMalls.length;
+  const districts=new Set(filteredMalls.map(r=>r['District']).filter(Boolean)).size;
+  const rents=filteredMalls.map(r=>({val:parseMallNum(r['Monthly Rental (BND)']),name:r['Building Name']})).filter(v=>v.val!=null);
+  const sales=filteredMalls.map(r=>({val:parseMallNum(r['Sale Price (BND)']),name:r['Building Name']})).filter(v=>v.val!=null);
+  const maxRent=rents.length?rents.reduce((a,b)=>a.val>b.val?a:b):null;
+  const maxSale=sales.length?sales.reduce((a,b)=>a.val>b.val?a:b):null;
+  document.getElementById('m-statTotal').textContent=total;
+  document.getElementById('m-statDistricts').textContent=districts;
+  document.getElementById('m-statMaxRent').textContent=maxRent?'BND '+maxRent.val.toLocaleString():'—';
+  document.getElementById('m-statMaxRentBuilding').textContent=maxRent?maxRent.name:'';
+  document.getElementById('m-statMaxSale').textContent=maxSale?'BND '+maxSale.val.toLocaleString():'—';
+  document.getElementById('m-statMaxSaleBuilding').textContent=maxSale?maxSale.name:'';
+}
+
+function renderMallCharts() {
+  const distCounts={};
+  filteredMalls.forEach(r=>{const d=r['District']||'Unknown';distCounts[d]=(distCounts[d]||0)+1;});
+  const distLabels=Object.keys(distCounts).sort((a,b)=>distCounts[b]-distCounts[a]);
+  const distColors=distLabels.map((_,i)=>PALETTE[i%PALETTE.length]);
+  if(mDistrictChart) mDistrictChart.destroy();
+  const dcCtx=document.getElementById('m-districtChart');
+  if(dcCtx){ mDistrictChart=new Chart(dcCtx,{type:'bar',data:{labels:distLabels,datasets:[{data:distLabels.map(l=>distCounts[l]),backgroundColor:distColors,borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw} listing${ctx.raw!==1?'s':''}`},backgroundColor:'#fff',titleColor:'#1e293b',bodyColor:'#64748b',borderColor:'#e2e8f0',borderWidth:1,padding:10,cornerRadius:8}},scales:{x:{grid:{display:false},ticks:{font:{family:'Inter',size:11,weight:'500'},color:'#94a3b8'}},y:{grid:{color:'#f1f5f9'},ticks:{font:{family:'DM Mono',size:11},color:'#94a3b8',stepSize:1},beginAtZero:true}}}}); }
+  document.getElementById('m-districtLegend').innerHTML=distLabels.map((l,i)=>`<span class="legend-item"><span class="legend-dot" style="background:${distColors[i]}"></span>${l} (${distCounts[l]})</span>`).join('');
+
+  const rentData=filteredMalls.map(r=>({name:r['Building Name']||'Unknown',val:parseMallNum(r['Monthly Rental (BND)'])||0})).filter(r=>r.val>0).sort((a,b)=>b.val-a.val).slice(0,10);
+  if(mRentChart) mRentChart.destroy();
+  const rcCtx=document.getElementById('m-rentChart');
+  if(rcCtx){ mRentChart=new Chart(rcCtx,{type:'bar',data:{labels:rentData.map(r=>r.name),datasets:[{data:rentData.map(r=>r.val),backgroundColor:rentData.map((_,i)=>PALETTE[i%PALETTE.length]),borderRadius:5,borderSkipped:false,barThickness:14}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` BND ${ctx.raw.toLocaleString()}/mo`},backgroundColor:'#fff',titleColor:'#1e293b',bodyColor:'#64748b',borderColor:'#e2e8f0',borderWidth:1,padding:10,cornerRadius:8}},scales:{x:{grid:{color:'#f1f5f9'},ticks:{font:{family:'DM Mono',size:10},color:'#94a3b8'},beginAtZero:true},y:{grid:{display:false},ticks:{font:{family:'Inter',size:11,weight:'500'},color:'#94a3b8'}}}}}); }
+}
+
+function renderMallDistrictGrid() {
+  const distCounts={};
+  filteredMalls.forEach(r=>{const d=r['District']||'Unknown';distCounts[d]=(distCounts[d]||0)+1;});
+  const total=filteredMalls.length||1;
+  document.getElementById('m-districtGrid').innerHTML=Object.entries(distCounts).sort((a,b)=>b[1]-a[1]).map(([name,count],i)=>{
+    const ci=i%PALETTE.length;
+    return `<div class="cat-tile" style="border-left-color:${PALETTE[ci]}"><div class="cat-tile-name" style="color:${PALETTE_TXT[ci]}">${name}</div><div class="cat-tile-count" style="color:${PALETTE[ci]}">${count}</div><div class="cat-tile-pct">${Math.round((count/total)*100)}% of total</div></div>`;
+  }).join('');
+}
+
+function renderMallTable() {
+  const total=filteredMalls.length;
+  const totalPages=Math.ceil(total/PAGE_SIZE);
+  const start=(mPage-1)*PAGE_SIZE;
+  const pageData=filteredMalls.slice(start,start+PAGE_SIZE);
+  document.getElementById('m-tableCount').textContent=`${total} listing${total!==1?'s':''}`;
+
+  if(!pageData.length){
+    document.getElementById('m-tableBody').innerHTML='<div class="no-data">No listings match your filters.</div>';
+    document.getElementById('m-pagination').style.display='none';
+    return;
+  }
+
+  const trafficBadge=(t)=>{
+    const map={'High':'#dcfce7|#166534','Medium':'#fef9c3|#854d0e','Low':'#fee2e2|#991b1b'};
+    const [bg,fg]=(map[t]||'var(--sky-xl)|var(--sky-dark)').split('|');
+    return `<span class="badge" style="background:${bg};color:${fg}">${t||'—'}</span>`;
+  };
+
+  document.getElementById('m-tableBody').innerHTML=`
+    <table>
+      <thead><tr>
+        <th>Building</th><th>District</th><th>Floor</th>
+        <th>Traffic</th><th>Anchor Tenant</th>
+        <th>Monthly Rent</th><th>Sale Price</th>
+      </tr></thead>
+      <tbody>${pageData.map(r=>{
+        const rent=parseMallNum(r['Monthly Rental (BND)']);
+        const sale=parseMallNum(r['Sale Price (BND)']);
+        const midx=allMalls.indexOf(r);
+        return `<tr class="clickable-row" onclick="openMallModal(${midx})">
+          <td><div class="co-name-wrap"><div class="co-avatar" style="background:var(--sky-deep)">${(r['Building Name']||'?').slice(0,2).toUpperCase()}</div><div><div class="co-name">${r['Building Name']||'—'}</div><div class="view-hint">Click to view details →</div></div></div></td>
+          <td class="sub-text">${r['District']||'—'}</td>
+          <td class="sub-text">${r['Floor Level']||'—'}</td>
+          <td>${trafficBadge(r['Traffic Indicator'])}</td>
+          <td class="sub-text">${r['Anchor Tenant']||'—'}</td>
+          <td class="date-mono">${rent!=null?'BND '+rent.toLocaleString():'—'}</td>
+          <td class="date-mono">${sale!=null?'BND '+sale.toLocaleString():'—'}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+
+  const pag=document.getElementById('m-pagination');
+  if(totalPages<=1){pag.style.display='none';return;}
+  pag.style.display='flex';
+  document.getElementById('m-pagInfo').textContent=`Showing ${start+1}–${Math.min(start+PAGE_SIZE,total)} of ${total}`;
+  let btns=`<button class="pag-btn" onclick="mGoPage(${mPage-1})" ${mPage===1?'disabled':''}>←</button>`;
+  for(let i=1;i<=totalPages;i++){if(i===1||i===totalPages||Math.abs(i-mPage)<=1)btns+=`<button class="pag-btn ${i===mPage?'active':''}" onclick="mGoPage(${i})">${i}</button>`;else if(Math.abs(i-mPage)===2)btns+=`<span style="padding:4px;color:#cbd5e1">…</span>`;}
+  btns+=`<button class="pag-btn" onclick="mGoPage(${mPage+1})" ${mPage===totalPages?'disabled':''}>→</button>`;
+  document.getElementById('m-pagBtns').innerHTML=btns;
+}
+function mGoPage(p){const total=Math.ceil(filteredMalls.length/PAGE_SIZE);if(p<1||p>total)return;mPage=p;renderMallTable();document.querySelector('.table-card').scrollIntoView({behavior:'smooth',block:'start'});}
+
+/* MALL MODAL */
+function openMallModal(idx) {
+  const r=allMalls[idx]; if(!r) return;
+  const name=r['Building Name']||'—';
+  const traffic=r['Traffic Indicator']||'';
+  const rent=parseMallNum(r['Monthly Rental (BND)']);
+  const sale=parseMallNum(r['Sale Price (BND)']);
+
+  document.getElementById('mallModalAvatar').textContent=name.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';
+
+  const tMap={'High':'#dcfce7|#166534','Medium':'#fef9c3|#854d0e','Low':'#fee2e2|#991b1b'};
+  const [tbg,tfg]=(tMap[traffic]||'#e0f2fe|#0369a1').split('|');
+  const badge=document.getElementById('mallModalTrafficBadge');
+  badge.textContent=traffic?'Traffic: '+traffic:'—';
+  badge.style.background=tbg; badge.style.color=tfg;
+
+  document.getElementById('mallModalName').textContent=name;
+  document.getElementById('mm-district').textContent=r['District']||'—';
+  document.getElementById('mm-floor').textContent=r['Floor Level']||'—';
+  document.getElementById('mm-anchor').textContent=r['Anchor Tenant']||'—';
+  document.getElementById('mm-contact').textContent=r['Contact']||'—';
+  document.getElementById('mm-landmark').textContent=r['Nearest Landmark']||'—';
+
+  const parking=r['Parking']||'—';
+  const parkMap={'Yes':'#dcfce7|#166534','No':'#fee2e2|#991b1b','Paid':'#fef9c3|#854d0e'};
+  const [pbg,pfg]=(parkMap[parking]||'#f1f5f9|#64748b').split('|');
+  document.getElementById('mm-parking').innerHTML=parking!=='—'
+    ? `<span class="badge" style="background:${pbg};color:${pfg}">${parking}</span>`
+    : '—';
+
+  // Socials — make it a clickable link if it looks like a URL or handle
+  const site=r['Socals']||'—';
+  const href=site.startsWith('@')?'https://instagram.com/'+site.replace('@',''):(site.startsWith('http')?site:'https://'+site);
+  document.getElementById('mm-website').innerHTML=site!=='—'&&site!==''
+    ? `<a href="${href}" target="_blank" rel="noopener" style="color:var(--sky-deep);text-decoration:none;font-weight:500">${site} ↗</a>`
+    : '—';
+  document.getElementById('mm-rent').textContent=rent!=null?'BND '+rent.toLocaleString()+' / month':'—';
+  document.getElementById('mm-sale').textContent=sale!=null?'BND '+sale.toLocaleString():'—';
+  document.getElementById('mallModalFooter').textContent='ID: '+(r['ID']||'—');
+
+  document.getElementById('mallModalOverlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeMallModal(){document.getElementById('mallModalOverlay').classList.remove('open');document.body.style.overflow='';}
+function handleMallOverlayClick(e){if(e.target===document.getElementById('mallModalOverlay'))closeMallModal();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMallModal();}});
+
+async function loadData() {
+  try {
+    const mText = await fetchSheet(MALLS_GID);
+    allMalls=parseCSV(mText);
+    filteredMalls=[...allMalls];
+    document.getElementById('lastUpdated').textContent='Updated '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+    populateMallFilters();
+    renderMallStats(); renderMallCharts(); renderMallDistrictGrid(); renderMallTable();
+  } catch(e) {
+    document.getElementById('m-tableBody').innerHTML='<div class="no-data">Could not load data. Make sure your Google Sheet is published.</div>';
+  }
+}
+loadData();
+</script>
+</body>
+</html>
