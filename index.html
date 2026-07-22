@@ -142,6 +142,7 @@ tbody tr:hover .view-hint { opacity:1; }
 .modal-icon { width:34px; height:34px; border-radius:3px; background:var(--terracotta-xl); display:flex; align-items:center; justify-content:center; font-size:0.9rem; flex-shrink:0; border:1px solid var(--terracotta-xl); }
 .modal-field-label { font-size:0.62rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--ink-faint); margin-bottom:3px; }
 .modal-field-value { font-size:0.88rem; font-weight:500; color:var(--ink); }
+.modal-field-sub { font-size:0.72rem; color:var(--ink-faint); margin-top:2px; font-family:'DM Mono',monospace; }
 .modal-footer { padding:0.9rem 2rem; border-top:1px solid var(--ink); background:var(--paper-deep); font-size:0.7rem; color:var(--ink-soft); text-align:center; font-family:'DM Mono',monospace; }
 
 @media(max-width:900px){
@@ -150,8 +151,8 @@ tbody tr:hover .view-hint { opacity:1; }
   .exhibits-grid{ grid-template-columns:1fr; }
   .masthead-strip{ flex-direction:column; align-items:flex-start; }
   .headline-figure{ text-align:left; }
-  thead th:nth-child(n+5),
-  tbody td:nth-child(n+5){ display:none; }
+  thead th:nth-child(n+6),
+  tbody td:nth-child(n+6){ display:none; }
 }
 
 @media(max-width:600px){
@@ -193,10 +194,12 @@ tbody tr:hover .view-hint { opacity:1; }
   #m-tableBody thead th:nth-child(3),
   #m-tableBody thead th:nth-child(4),
   #m-tableBody thead th:nth-child(5),
+  #m-tableBody thead th:nth-child(6),
   #m-tableBody tbody td:nth-child(2),
   #m-tableBody tbody td:nth-child(3),
   #m-tableBody tbody td:nth-child(4),
-  #m-tableBody tbody td:nth-child(5){ display:none; }
+  #m-tableBody tbody td:nth-child(5),
+  #m-tableBody tbody td:nth-child(6){ display:none; }
   #m-tableBody{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
 
   tbody td{ padding:10px 1rem; font-size:0.78rem; }
@@ -348,6 +351,10 @@ tbody tr:hover .view-hint { opacity:1; }
         <div><div class="modal-field-label">Floor Level</div><div class="modal-field-value" id="mm-floor">—</div></div>
       </div>
       <div class="modal-row">
+        <div class="modal-icon">📐</div>
+        <div><div class="modal-field-label">Size</div><div class="modal-field-value" id="mm-size">—</div></div>
+      </div>
+      <div class="modal-row">
         <div class="modal-icon">⚓</div>
         <div><div class="modal-field-label">Anchor Tenant</div><div class="modal-field-value" id="mm-anchor">—</div></div>
       </div>
@@ -372,11 +379,11 @@ tbody tr:hover .view-hint { opacity:1; }
       <div class="modal-divider"></div>
       <div class="modal-row">
         <div class="modal-icon">💰</div>
-        <div><div class="modal-field-label">Monthly Rental</div><div class="modal-field-value" id="mm-rent">—</div></div>
+        <div><div class="modal-field-label">Monthly Rental</div><div class="modal-field-value" id="mm-rent">—</div><div class="modal-field-sub" id="mm-rent-psf"></div></div>
       </div>
       <div class="modal-row">
         <div class="modal-icon">🏷️</div>
-        <div><div class="modal-field-label">Sale Price</div><div class="modal-field-value" id="mm-sale">—</div></div>
+        <div><div class="modal-field-label">Sale Price</div><div class="modal-field-value" id="mm-sale">—</div><div class="modal-field-sub" id="mm-sale-psf"></div></div>
       </div>
     </div>
     <div class="modal-footer" id="mallModalFooter"></div>
@@ -565,18 +572,20 @@ function renderMallTable() {
   document.getElementById('m-tableBody').innerHTML=`
     <table>
       <thead><tr>
-        <th>Building</th><th>Mukim</th><th>Floor</th>
+        <th>Building</th><th>Mukim</th><th>Floor</th><th>Size (sq ft)</th>
         <th>Traffic</th><th>Anchor Tenant</th>
         <th>Monthly Rent</th><th>Sale Price</th>
       </tr></thead>
       <tbody>${pageData.map(r=>{
         const rent=parseMallNum(r['Monthly Rental (BND)']);
         const sale=parseMallNum(r['Sale Price (BND)']);
+        const size=parseMallNum(r['Size sq ft']);
         const midx=allMalls.indexOf(r);
         return `<tr class="clickable-row" onclick="openMallModal(${midx})">
           <td><div class="co-name-wrap"><div class="co-avatar" style="background:var(--terracotta)">${(r['Building Name']||'?').slice(0,2).toUpperCase()}</div><div><div class="co-name">${r['Building Name']||'—'}</div><div class="view-hint">View details →</div></div></div></td>
           <td class="sub-text">${r['Mukim']||'—'}</td>
           <td class="sub-text">${r['Floor Level']||'—'}</td>
+          <td class="date-mono">${size!=null?size.toLocaleString()+' sqft':'—'}</td>
           <td>${trafficBadge(r['Traffic Indicator'])}</td>
           <td class="sub-text">${r['Anchor Tenant']||'—'}</td>
           <td class="date-mono">${rent!=null?'BND '+rent.toLocaleString():'—'}</td>
@@ -615,6 +624,8 @@ function openMallModal(idx) {
   document.getElementById('mallModalName').textContent=name;
   document.getElementById('mm-district').textContent=r['Mukim']||'—';
   document.getElementById('mm-floor').textContent=r['Floor Level']||'—';
+  const size=parseMallNum(r['Size sq ft']);
+  document.getElementById('mm-size').textContent=size!=null?size.toLocaleString()+' sq ft':'—';
   document.getElementById('mm-anchor').textContent=r['Anchor Tenant']||'—';
   document.getElementById('mm-contact').textContent=r['Contact']||'—';
   document.getElementById('mm-landmark').textContent=r['Nearest Landmark']||'—';
@@ -633,7 +644,9 @@ function openMallModal(idx) {
     ? `<a href="${href}" target="_blank" rel="noopener" style="color:var(--terracotta-deep);text-decoration:none;font-weight:500">${site} ↗</a>`
     : '—';
   document.getElementById('mm-rent').textContent=rent!=null?'BND '+rent.toLocaleString()+' / month':'—';
+  document.getElementById('mm-rent-psf').textContent=(rent!=null&&size)?'BND '+(rent/size).toFixed(2)+' / sq ft / month':'';
   document.getElementById('mm-sale').textContent=sale!=null?'BND '+sale.toLocaleString():'—';
+  document.getElementById('mm-sale-psf').textContent=(sale!=null&&size)?'BND '+(sale/size).toFixed(2)+' / sq ft':'';
   document.getElementById('mallModalFooter').textContent='ID: '+(r['ID']||'—');
 
   document.getElementById('mallModalOverlay').classList.add('open');
